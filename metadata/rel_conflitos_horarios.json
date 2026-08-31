@@ -1,0 +1,41 @@
+{
+  "dataset": {
+    "id": "rel_conflitos_horarios",
+    "name": "Tabela Relacional de Conflitos de Horário entre Turmas",
+    "description": "Pares de turmas (A, B) do escopo da unidade cujos blocos de horário se sobrepõem no mesmo semestre e dia da semana, com minutos de sobreposição e a flag de permissão formal de choque. Alimenta o Simulador de Monte Carlo (Bottom-Up) do Argus via `obter_matriz_conflito_semestre` (matriz bool N×N consumida em O(1)).",
+    "version": "1.0",
+    "owner": "Equipe de dados do IME-USP (codundclg=45)",
+    "license": "Uso interno USP - sem dados pessoais",
+    "format": "Parquet (default) ou CSV (via --saida .csv)",
+    "path": "temp/rel_conflitos_horarios.parquet",
+    "updated": "2026-08-17T10:30:19-03:00",
+    "rows": "não contados (~95 KB de parquet; valores em int16)",
+    "columns": 10,
+    "granularity": "Uma linha = par canônico de turmas com choque de horário (turma_a < turma_b, sem reflexo) em um (ano_sem, dia da semana)",
+    "scope": {
+      "codundclg": 45,
+      "prefixos": ["45", "MAC", "MAE", "MAT", "MAP", "MPM"],
+      "sufixo_min": 40,
+      "janela_anos": "2010-corrente",
+      "dias_corte": 5,
+      "statur": "!= D (exclui canceladas)",
+      "verdis": "ativa no Dia D"
+    },
+    "source_tables": ["TURMAGR", "OCUPTURMA", "PERIODOHORARIO", "DISCIPLINAGR", "DISCIPGRCODIGO"],
+    "pipeline": "replicado/conflitos_horarios.py → extrair_conflitos_horarios(cfg, dados) (ver também scripts/build_conflitos_horarios.py)",
+    "rebuild": "poetry run python scripts/build_conflitos_horarios.py [--saida temp/rel_conflitos_horarios.csv]",
+    "notes": "Regra de choque: max(ini_A, ini_B) < min(fim_A, fim_B) no mesmo `ano_sem` e `diasmnocp`. `min_overlap` = pico de sobreposição (uma turma pode ter 2 blocos no mesmo dia → colapsa para a maior sobreposição). `permite_choque = 1` se alguma disciplina do par tem `stapmdcfthor='S'` (Júpiter admite conflito formal) — pares entram na matriz do simulador independentemente da flag; a decisão é do simulador. Turmas cuja `verdis` não é verificável no Dia D caem fora. Caches próprios: `aux_ocup_conflito_<cod>.pkl` e `aux_disciplina_conflito_<cod>.pkl`."
+  },
+  "fields": [
+    {"name": "ano_sem", "type": "int", "role": "id", "description": "Semestre (AAAA S) em que o par de turmas coexiste.", "source": "TURMAGR.codtur", "derivation": "ano*10 + dígito do semestre, via filtrar_turmas."},
+    {"name": "coddis_a", "type": "string", "role": "id", "description": "Código da disciplina da turma A.", "source": "TURMAGR.coddis", "derivation": "Normalizado (uppercase/trim)."},
+    {"name": "codtur_a", "type": "string", "role": "id", "description": "Código da turma A (canonicamente a menor do par).", "source": "TURMAGR.codtur", "derivation": "Filtro de escopo e condição codtur_a < codtur_b."},
+    {"name": "sufixo_a", "type": "int", "role": "id", "description": "Sufixo da turma A (linhagem da sala).", "source": "codtur_a[-2:]", "derivation": "Extraído do codtur."},
+    {"name": "coddis_b", "type": "string", "role": "id", "description": "Código da disciplina da turma B.", "source": "TURMAGR.coddis", "derivation": "Idem coddis_a."},
+    {"name": "codtur_b", "type": "string", "role": "id", "description": "Código da turma B (a maior do par canônico).", "source": "TURMAGR.codtur", "derivation": "Condição codtur_a < codtur_b."},
+    {"name": "sufixo_b", "type": "int", "role": "id", "description": "Sufixo da turma B.", "source": "codtur_b[-2:]", "derivation": "Extraído do codtur."},
+    {"name": "diasmnocp", "type": "string", "role": "feature", "description": "Dia da semana do choque, abreviado pt-BR ('seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom').", "source": "OCUPTURMA.diasmnocp", "derivation": "Normalização de códigos Sybase/variações para abreviatura de 3 letras."},
+    {"name": "min_overlap", "type": "int", "role": "feature", "description": "Minutos de sobreposição temporal entre os blocos A e B no dia (pico de choque simultâneo).", "source": "PERIODOHORARIO.horent/horsai", "derivation": "min(fim_A, fim_B) − max(ini_A, ini_B) (horários convertidos a minutos desde 00:00); agrega com max quando a turma tem 2 blocos no mesmo dia."},
+    {"name": "permite_choque", "type": "bool", "role": "feature", "description": "1 se pelo menos uma das disciplinas do par tem stapmdcfthor='S' (conflito formalmente aceito pelo Júpiter).", "source": "DISCIPLINAGR.stapmdcfthor", "derivation": "OR da flag das disciplinas A e B na versão ativa no Dia D.", "notes": "Pares com permite_choque=1 não são impeditivos para o simulador; o par entra na matriz e a decisão fica com o simulador."}
+  ]
+}
