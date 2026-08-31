@@ -47,8 +47,28 @@ Ordem de execução:
    datas de vigência (`dtaatvhab`/`dtadtvhab` em 1/jul do ano da turma),
    somando `numvaghab+numvaghabcpl+numvaghabcvn` de todos `codhab` vigentes
    — dá continuidade ao passado mesmo onde `HABILVAGA` tem buracos
-   (2014-2023). `_faltam = max(0, vagas_curso - estmtr)` sinaliza alunos
-   ainda não inscritos no Dia D (sem vazar o alvo `delta`).
+(2014-2023). `_faltam = max(0, vagas_curso - estmtr)` sinaliza alunos
+    ainda não inscritos no Dia D (sem vazar o alvo `delta`).
+5. `scripts/build_conflitos_horarios.py` / `replicado.conflitos_horarios` —
+   **tabela relacional de choques de horário entre turmas** (2010–corrente)
+   para o Simulador Monte Carlo (Bottom-Up) do Argus. Pares
+   `(turma_a, turma_b)` que se sobrepõem no mesmo `ano_sem` e `diasmnocp`
+   (regra `max(ini_A, ini_B) < min(fim_A, fim_B)`), canônico
+   (`codtur_a < codtur_b`, sem reflexo), com `min_overlap` (minutos) e
+   `permite_choque` (1 se **alguma** disciplina tem `stapmdcfthor='S'`).
+   Cache próprio: o `aux_ocup_<cod>` clássico NÃO tem `verdis`/
+   `dtainiocp`/`dtafimocp`, e `aux_disciplina_<cod>` não tem
+   `stapmdcfthor`/`dtaatvdis`/`dtadtvdis` — por isso este módulo extrai
+   `aux_ocup_conflito_<cod>.pkl` e `aux_disciplina_conflito_<cod>.pkl`
+   (chaves amarradas em `(coddis, verdis, codtur)`). `verdis` da turma é
+   conferida contra o **Dia D** (`dta_corte = dtainitur - 5d`): versão ativa
+   = `dtaatvdis <= dta_corte` e (`dtadtvdis` nula ou `> dta_corte`);
+   turmas com versão não-verificável caem fora. Saída default
+   `temp/rel_conflitos_horarios.parquet` (pyarrow é dependência; `.csv`
+   via `--saida`). Consumo O(1) no simulador via
+   `obter_matriz_conflito_semestre(df, ano_sem, lista_codtur)` → matriz
+   bool simétrica N×N (inclusive pares `permite_choque=1` — o simulador
+   decide sobre a flag).
 
 ## Regras descobertas (engenharia reversa — NÃO re-derivar)
 
