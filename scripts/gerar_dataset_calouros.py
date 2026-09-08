@@ -162,12 +162,14 @@ def main() -> None:
     lag = df.groupby(["coddis", "sufixo"])["n_cal_tot"].transform(
         lambda s: s.shift(1).rolling(3, min_periods=1).mean()
     )
-    lag_pos = lag.where(lag > 0)
+    # NaN = primeira ocorrência da linhagem (sem histórico) => trata como 0
+    lag0 = lag.fillna(0)
+    lag_pos = lag0.where(lag0 > 0)
     med_suf = lag_pos.groupby([df["ano_sem"], df["sufixo"]]).transform("mean")
-    lag_fill = pd.Series(np.where(lag.round() == 0, med_suf.fillna(0), lag), index=df.index)
-    df["lag3_calouros_fill"] = lag_fill.fillna(0).round(2)
+    lag_fill = np.where(lag0.round() == 0, med_suf.fillna(0), lag0)
+    df["lag3_calouros_fill"] = pd.Series(lag_fill, index=df.index).fillna(0).round(2)
     df["calouros_esperados_ajustado"] = np.maximum(
-        0, np.round(lag_fill).fillna(0).astype(int) - df["n_cal_em_diad"]
+        0, pd.Series(np.round(lag_fill), index=df.index).fillna(0).astype(int) - df["n_cal_em_diad"]
     ).astype(int)
 
     out = df[
