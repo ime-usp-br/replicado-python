@@ -3,6 +3,7 @@ name = "replicado-python"
 version = "0.1.0"
 description = "Uma re-implementação idiomática para Python da biblioteca uspdev/replicado."
 authors = ["Ayrton Douglas Freitas Guimarães <ayrtondouglas@usp.br>"]
+license = "MIT"
 readme = "README.md"
 packages = [{include = "replicado"}]
 
