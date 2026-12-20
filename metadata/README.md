@@ -32,6 +32,7 @@ Regras gerais válidas para todos os datasets:
 | `dataset_alocacao` | `temp/dataset_alocacao.csv` | turma (disciplina × semestre) | `replicado/dataset_alocacao.py` · `scripts/build_dataset.py` |
 | `dataset_aluno` | `temp/dataset_aluno.csv` (+ sufixos `_sf`, `_bl`, `_xc`, `_par`) | par aluno × turma | `replicado/dataset_aluno.py` · `scripts/build_dataset_aluno.py` |
 | `rel_conflitos_horarios` | `temp/rel_conflitos_horarios.parquet` | par de turmas com choque de horário | `replicado/conflitos_horarios.py` · `scripts/build_conflitos_horarios.py` |
+| `dataset_ingressantes_evasao` | `temp/dataset_ingressantes_evasao.csv` | programa de ingresso (aluno × codpgm), 2018-2025 | `replicado/ingressantes_evasao.py` · `scripts/extrair_ingressantes_evasao.py` |
 
 ## Artefatos de validação (não persistentes)
 

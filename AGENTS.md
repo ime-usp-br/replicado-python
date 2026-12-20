@@ -69,6 +69,30 @@ Ordem de execução:
    `obter_matriz_conflito_semestre(df, ano_sem, lista_codtur)` → matriz
    bool simétrica N×N (inclusive pares `permite_choque=1` — o simulador
    decide sobre a flag).
+6. `scripts/extrair_ingressantes_evasao.py` / `replicado.ingressantes_evasao`
+   — **CSV anonimizado de ingressantes IME 2018-2025** (uma linha por evento
+   `(codpes, codcur, codhab, codpgm)`) com trajetória no 1º ano: vínculo PIT
+   (`HISTPROGGR`), notas/contagens consolidadas (`dtaultalt <= marco`), marcos
+   via `CALENDGR`/`TURMAGR`. Reusa o cache de `dataset_alocacao`/
+   `dataset_aluno` (`HIST-aluno`, `habilprog`, `disciplina`, `calend`,
+   `histprog_unidade`) e extrai auxiliares novos
+   (`aux_tipoingresso_45`, `aux_racacor_45`, `aux_habilprog_programa_45`,
+   `aux_complpessoa_45`). **Unidade de ingresso = programa** `(codpes,codpgm)`
+   — trocar de habilitação/ênfase/turno no meio do curso NÃO cria novo
+   ingresso; a linha guarda a habilitação de **ingresso** (menor `dtaini`) e
+   `qtd_habilitacoes_programa` audita o colapso. Saída
+   `temp/dataset_ingressantes_evasao.csv`
+   (documentação: `metadata/dataset_ingressantes_evasao.json` e
+   `metadata/relatorio_ingressantes_evasao.md`).
+   **GATE FUVEST (importante)**: as tabelas do questionário socioeconômico
+   (`QUESTIONARIO`/`QUESTOESPESQUISA`/`ALTERNATIVAQUESTAO`/`RESPOSTASQUESTAO`)
+   **não existem na réplica acessível** (ver
+   `scripts/inspecionar_questionario_fuvest.py` +
+   `metadata/questionario_fuvest_map.md`); `PROGRAMAGR.rpaqtnfuv` é 100% nulo
+   no IME. Logo, renda/escola/moradores/codqtn saem **vazios**
+   (`tem_questionario=0`) e `raca_cor` vem do **fallback**
+   `COMPLPESSOA.codraccor → RACACOR.dscraccor`. Não re-derivar renda sem
+   nova fonte.
 
 ## Regras descobertas (engenharia reversa — NÃO re-derivar)
 
